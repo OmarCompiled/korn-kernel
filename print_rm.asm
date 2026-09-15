@@ -1,11 +1,16 @@
-%macro print_string_rm 1
-	mov si, word %1
-ch_loop:
-    lodsb
-    or al, al
-    jz done
-    mov ah, 0x0E
-    int 0x10
-    jmp ch_loop
-done:
-%endmacro
+[BITS 16]
+print_string_rm:
+	pusha
+	mov si, bx 
+
+print_string_rm_loop:
+	lodsb
+	or al, al
+	jz print_string_rm_end
+	mov ah, 0x0E
+	int 0x10
+	jmp print_string_rm_loop
+
+print_string_rm_end:
+	popa
+	ret
