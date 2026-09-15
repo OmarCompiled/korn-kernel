@@ -1,20 +1,18 @@
-jmp main
+[org 0x7C00]
+	jmp main
 
-%include "bios_print.asm"
+%include "print_rm.asm"
+%include "print_pm.asm"
 
 main:
-    mov ax, 0x07C0
-    mov ds, ax
+	xor ax, ax
+	mov ds, ax
+	mov ss, ax
+	mov sp, 0x9C00 ;; 0x7C00 + 0x200 ;; enough
 
-    mov si, msg
-    cld
+	print_string_rm msg
+	jmp $      ; loop forever
 
-    bios_print msg
-
-hang:
-    jmp hang
-
-msg db "Hello World", 13, 10, 0
-    times 510 - ($ - $$) db 0
-    db 0x55
-    db 0xAA
+	msg db "Hello x86", 13, 10, 0
+	times 510-($-$$) db 0  ; fill sector w/ 0's
+	dw 0xAA55        ; req'd by some BIOSes

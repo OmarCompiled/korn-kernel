@@ -1,5 +1,5 @@
-%macro bios_print 1
-    mov si, word %1
+%macro print_string_rm 1
+	mov si, word %1
 ch_loop:
     lodsb
     or al, al
