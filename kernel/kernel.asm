@@ -10,8 +10,20 @@ global main
 main:
 	call clear_screen
 	
-	push 0
+; mov eax, 'X'
+; mov ebx, 0
+; push eax
+; push ebx
+; call putc
+; pop ebx
+; pop eax
+
 	push 'X'
+	push 0
+	call putc
+
+	push 'e'
+	push 2
 	call putc
 
 	ret

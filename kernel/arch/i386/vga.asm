@@ -31,33 +31,11 @@ putc:
 	xor eax, eax
 	xor ebx, ebx
 
-	mov ebx, [ebp+12]
-	mov eax, [ebp+8]
+	mov ebx, [ebp+8]
+	mov eax, [ebp+12]
 	mov ah, 0x0f
 	mov word [VGA_MEMORY+ebx], ax
 
 	mov esp, ebp
 	pop ebp
-	ret
-	
-global print
-print:
-	push ebp
-	mov ebp, esp
-	
-	mov esi, [ebp+8]
-print_loop:
-	lodsb
-	push [_x]
-	push eax
-	call putc
-	inc [_x]
-	cmp eax, 0
-	jne print_loop
-
-	mov esp, ebp
-	pop ebp
-	ret
-
-_x: db 0 
-_y: db 0
+	ret 8
