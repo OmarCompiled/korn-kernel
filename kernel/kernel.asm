@@ -4,27 +4,19 @@ VGA_MEM equ 0xb8000
 [extern clear_screen]
 [extern printx]
 [extern putc]
-[extern print]
+[extern ioport_in]
+[extern ioport_out]
+[extern idt_ptr]
+[extern idt_install]
+
+global idt_load
+idt_load:
+	lidt [idt_ptr]
+	ret
 
 global main
 main:
-	call clear_screen
-	
-; mov eax, 'X'
-; mov ebx, 0
-; push eax
-; push ebx
-; call putc
-; pop ebx
-; pop eax
+	;call clear_screen
+	call idt_install	
 
-	push 'X'
-	push 0
-	call putc
-
-	push 'e'
-	push 2
-	call putc
-
-	ret
-
+	jmp $
