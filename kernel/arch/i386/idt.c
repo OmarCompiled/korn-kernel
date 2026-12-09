@@ -42,7 +42,6 @@ typedef struct {
 	uint16_t 	base_high;
 } __attribute__((packed)) idt_entry_t;
 
-
 // For loading idtr 
 typedef struct {
 	uint16_t limit;
@@ -51,13 +50,6 @@ typedef struct {
 
 idt_entry_t idt[256];
 idt_ptr_t idt_ptr;
-unsigned char* exception_messages[] = {
-	"Division by Zero",
-	"Debug",
-	"Non Maskable Interrupt",
-	"Breakpoint",
-	"Overflow"
-};
 
 extern void idt_load();
 
@@ -107,9 +99,94 @@ void idt_install() {
 	idt_set_gate(0x1F, (unsigned)isr31, 0x8, 0x8E);
 
 	idt_load();
+
 }
 
 void fault_handler(regs_t* r) {
-	for (;;);
+	if (r->int_no < 32) {
+		print_exception_message(r->int_no);
+		for(;;);
+	}
 }
 
+extern void irq0();
+extern void irq1();
+extern void irq2();
+extern void irq3();
+extern void irq4();
+extern void irq5();
+extern void irq6();
+extern void irq7();
+extern void irq8();
+extern void irq9();
+extern void irq10();
+extern void irq11();
+extern void irq12();
+extern void irq13();
+extern void irq14();
+extern void irq15();
+
+// array of function pointers
+void* irq_routines[16] = {
+	0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0
+};
+
+void irq_install_handler(int irq, void (*handler)(regs_t* r)) {
+	irq_routines[irq] = handler;
+}
+
+void irq_uninstall_handler(int irq) {
+	irq_routines[irq] = 0;
+}
+
+// remapping irqs 0..7 since by default 
+// they conflict with isrs 8..15
+// big problem
+void irq_remap(void) {
+	outportb(PIC1_COMMAND, 0x11);
+	outportb(PIC2_COMMAND, 0x11);
+	outportb(PIC1_DATA, 0x20);
+	outportb(PIC2_DATA, 0x28);
+	outportb(PIC1_DATA, 0x04);
+	outportb(PIC2_DATA, 0x02);
+	outportb(PIC1_DATA, 0x01);
+  outportb(PIC2_DATA, 0x01);
+  outportb(PIC1_DATA, 0x00);
+  outportb(PIC2_DATA, 0x00);	
+}
+
+void irq_install() {
+	irq_remap();
+	idt_set_gate(32, (unsigned)irq0, 0x8, 0x8E);
+	idt_set_gate(33, (unsigned)irq1, 0x8, 0x8E);
+	idt_set_gate(34, (unsigned)irq2, 0x8, 0x8E);
+	idt_set_gate(35, (unsigned)irq3, 0x8, 0x8E);
+	idt_set_gate(36, (unsigned)irq4, 0x8, 0x8E);
+	idt_set_gate(37, (unsigned)irq5, 0x8, 0x8E);
+	idt_set_gate(38, (unsigned)irq6, 0x8, 0x8E);
+	idt_set_gate(39, (unsigned)irq7, 0x8, 0x8E);
+	idt_set_gate(40, (unsigned)irq8, 0x8, 0x8E);
+	idt_set_gate(41, (unsigned)irq9, 0x8, 0x8E);
+	idt_set_gate(42, (unsigned)irq10, 0x8, 0x8E);
+	idt_set_gate(43, (unsigned)irq11, 0x8, 0x8E);
+	idt_set_gate(44, (unsigned)irq12, 0x8, 0x8E);
+	idt_set_gate(45, (unsigned)irq13, 0x8, 0x8E);
+	idt_set_gate(46, (unsigned)irq14, 0x8, 0x8E);
+	idt_set_gate(47, (unsigned)irq15, 0x8, 0x8E);
+}
+
+void irq_handler(regs_t* r) {
+	void (*handler)(regs_t* r); // blank funciomn pointer
+
+	handler = irq_routines[r->int_no - 32];
+	if (handler) {
+		handler(r);
+	}
+
+	if (r->int_no >= 40) {
+		outportb(PIC2_COMMAND, 0x20); // EOI (End of interrupt); to slave
+	}
+
+	outportb(PIC1_COMMAND, 0x20); // EOI to master
+}

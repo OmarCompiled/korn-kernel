@@ -35,7 +35,7 @@ load_kernel:
 	call print_string_rm
 
 	mov bx, KERNEL_OFFSET
-	mov dh, 1
+	mov dh, 17 ;; number of sectors to load
 	mov dl, [BOOT_DRIVE]
 	call disk_load
 
