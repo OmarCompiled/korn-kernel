@@ -4,9 +4,11 @@
 [extern printx]
 [extern putc]
 [extern print]
+[extern print_prompt]
 [extern idt_ptr]
 [extern idt_install]
 [extern irq_install]
+[extern disable_cursor]
 [extern kb_init]
 
 global idt_load
@@ -29,6 +31,8 @@ main:
 	push welcome_msg
 	call print
 
+	call disable_cursor
+	call print_prompt
 	call kb_init
 	sti
 

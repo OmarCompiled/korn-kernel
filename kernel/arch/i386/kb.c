@@ -56,6 +56,11 @@ unsigned char kbdus[128] =
 	0,	/* All other keys are undefined */
 };		
 
+void disable_cursor() {
+	outportb(0x3D4, 0x0A);
+	outportb(0x3D5, 0x20);
+}
+
 unsigned char command_buffer[100];
 int command_len;
 
@@ -94,14 +99,16 @@ void kb_handler(regs_t* r) {
 			} else if (streq(command_buffer, "ide")) {
 				//idetest();
 			} else if (streq(command_buffer, "halt")) {
-				__asm__ __volatile__ ("hlt");
+				main();
 			} else if (streq(command_buffer, "help")) {
+				print("\n");
 				print("clear: Clear screen\n");
 				print("ls: List files\n");
 				print("lspci: Enumerate PCI devices\n");
 				print("ide: Run ide test\n");
 				print("vga: Run VGA test\n");
 				print("vgainfo: Print VGA info\n");
+				print("\n");
 			} else if (command_len < 1) {
 				// do nothing
 			} else {
