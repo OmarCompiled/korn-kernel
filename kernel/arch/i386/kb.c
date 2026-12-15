@@ -1,20 +1,6 @@
 #include "system.h"
 
-bool streq(char* string1, char* string2) {
-	int i = 0;
-	while (true) {
-		// Char mismatch? false
-		if (string1[i] != string2[i]) {
-			return false;
-		}
-		// They're equal, AND it's null char? We're done
-		if (string1[i] == '\0') {
-			break;
-		}
-		i++;
-	}
-	return true;
-}
+
 
 unsigned char kbdus[128] =
 {
@@ -61,8 +47,11 @@ void disable_cursor() {
 	outportb(0x3D5, 0x20);
 }
 
-unsigned char command_buffer[100];
-int command_len;
+void (*kb_callback)(unsigned char scancode);
+
+void set_kb_callback(void (*callback)(unsigned char scancode)) {
+	kb_callback = callback;
+}
 
 void kb_handler(regs_t* r) {
 	unsigned char scancode;
@@ -78,66 +67,17 @@ void kb_handler(regs_t* r) {
 	if (status & 0x1) {
 		scancode = inportb(0x60);
 		if (scancode < 0 || scancode >= 128) return;
-		if (scancode == 28) {
-			// ENTER : Newline
-			print("\n");
-			// null terminate command buffer
-			command_buffer[command_len] = '\0';
-			// Handle command
-			if (streq(command_buffer, "ls")) {
-				print("Filesystem not yet implemented.\n");
-			} else if (streq(command_buffer, "clear")) {
-				clear_screen();
-			} else if (streq(command_buffer, "vga")) {
-				//vga_enter();
-			} else if (streq(command_buffer, "vgainfo")) {
-				//vga_info();
-			} else if (streq(command_buffer, "vgafont")) {
-				//vga_font();
-			} else if (streq(command_buffer, "lspci")) {
-				//lspci();
-			} else if (streq(command_buffer, "ide")) {
-				//idetest();
-			} else if (streq(command_buffer, "halt")) {
-				main();
-			} else if (streq(command_buffer, "help")) {
-				print("\n");
-				print("clear: Clear screen\n");
-				print("ls: List files\n");
-				print("lspci: Enumerate PCI devices\n");
-				print("ide: Run ide test\n");
-				print("vga: Run VGA test\n");
-				print("vgainfo: Print VGA info\n");
-				print("\n");
-			} else if (command_len < 1) {
-				// do nothing
-			} else {
-				print("Command not found: ");
-				print(command_buffer);
-				print("\n");
-				print("Write `help` to see commands.\n");
-			}
-			command_len = 0;
-			print_prompt();
-		} else if (scancode == 14) {
-			// BACKSPACE: Move back one unless on prompt
-			backspace();
-			if (command_len > 0) {
-				command_len--;
-			}
-		} else if (scancode == 1) {
-			// ESCAPE
-			//vga_exit();
-		} else {
-			if (command_len >= 100) return;
-			command_buffer[command_len++] = kbdus[scancode];
-			putc(kbdus[scancode]);
+
+		if (kb_callback) {
+			kb_callback(scancode);
 		}
-	}	
-}
+	}
+}	
 
 extern void irq_install_handler(int irq, void (*handler)(regs_t* r));
+extern void shell(unsigned char scancode);
 
 void kb_init() {
 	irq_install_handler(1, kb_handler); 
+	set_kb_callback(shell);
 }

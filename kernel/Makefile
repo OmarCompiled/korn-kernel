@@ -24,8 +24,17 @@ vga.o: ./arch/i386/vga.asm
 ports.o: ./arch/i386/ports.c
 	${CC} -ffreestanding -fno-pie -m32 -c ./arch/i386/ports.c -o ports.o
 
-kernel.bin: kernel_entry.o kernel.o vga.o int.o kb.o ports.o
-	${LINKER} -m elf_i386 -Ttext 0x1000 kernel_entry.o kernel.o ports.o vga.o int.o kb.o -o kernel.bin --oformat binary
+system.o: ./arch/i386/system.c
+	${CC} -ffreestanding -fno-pie -m32 -c ./arch/i386/system.c -o system.o
+
+shell.o: ./arch/i386/shell.c
+	${CC} -ffreestanding -fno-pie -m32 -c ./arch/i386/shell.c -o shell.o
+
+ram_fs.o: ./arch/i386/ram_fs.c
+	${CC} -ffreestanding -fno-pie -m32 -c ./arch/i386/ram_fs.c -o ram_fs.o
+
+kernel.bin: kernel_entry.o kernel.o vga.o int.o kb.o ports.o shell.o system.o ram_fs.o
+	${LINKER} -m elf_i386 -Ttext 0x1000 kernel_entry.o kernel.o system.o ports.o vga.o int.o shell.o kb.o ram_fs.o -o kernel.bin --oformat binary
 
 clean:
 	rm ./*.o

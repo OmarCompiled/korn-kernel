@@ -10,6 +10,7 @@
 [extern irq_install]
 [extern disable_cursor]
 [extern kb_init]
+[extern shell]
 
 global idt_load
 idt_load:
@@ -35,6 +36,8 @@ main:
 	call print_prompt
 	call kb_init
 	sti
+
+	call shell
 
 	jmp $
 
