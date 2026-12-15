@@ -1,15 +1,25 @@
+#include "stdint.h"
+
 bool streq(char* string1, char* string2) {
 	int i = 0;
 	while (true) {
-		// Char mismatch? false
 		if (string1[i] != string2[i]) {
-			return false;
+			return 0;
 		}
-		// They're equal, AND it's null char? We're done
+
 		if (string1[i] == '\0') {
 			break;
 		}
 		i++;
 	}
-	return true;
+	return 1;
+}
+
+uint32_t strlen(char* str) {
+	uint32_t len = 0;
+	while (*str != '\0') {
+		len++;
+		str++;
+	}
+	return len;
 }

@@ -11,6 +11,7 @@
 [extern disable_cursor]
 [extern kb_init]
 [extern shell]
+[extern ram_fs_init]
 
 global idt_load
 idt_load:
@@ -36,6 +37,8 @@ main:
 	call print_prompt
 	call kb_init
 	sti
+
+	call ram_fs_init
 
 	call shell
 

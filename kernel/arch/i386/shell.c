@@ -1,10 +1,13 @@
 #include "system.h"
+#include "memory.h"
 
 extern unsigned char kbdus[128];
 
-
 unsigned char command_buffer[100];
 int command_len;
+
+extern int8_t ls();
+extern void touch(unsigned char scancode);
 
 void shell_kb_handler(unsigned char scancode) {
 	if (scancode == 28) {
@@ -14,11 +17,15 @@ void shell_kb_handler(unsigned char scancode) {
 		command_buffer[command_len] = '\0';
 		// Handle command
 		if (streq(command_buffer, "ls")) {
-			print("Filesystem not yet implemented.\n");
+			ls();
 		} else if (streq(command_buffer, "clear")) {
 			clear_screen();
-		} else if (streq(command_buffer, "vga")) {
-			//vga_enter();
+		} else if (streq(command_buffer, "touch")) {
+			print("Enter file name: ");
+			set_kb_callback(touch);
+			memset((uint32_t)command_buffer, 0, sizeof(command_buffer));
+			command_len = 0;
+			return;
 		} else if (streq(command_buffer, "vgainfo")) {
 			//vga_info();
 		} else if (streq(command_buffer, "vgafont")) {

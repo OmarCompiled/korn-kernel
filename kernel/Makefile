@@ -30,11 +30,16 @@ system.o: ./arch/i386/system.c
 shell.o: ./arch/i386/shell.c
 	${CC} -ffreestanding -fno-pie -m32 -c ./arch/i386/shell.c -o shell.o
 
+memory.o: ./arch/i386/memory.c ./arch/i386/memory.asm
+	${ASM} ./arch/i386/memory.asm -f elf -o mem_asm.o
+	${CC} -ffreestanding -fno-pie -m32 -c ./arch/i386/memory.c -o mem_c.o
+	${LINKER} -m elf_i386 -r mem_asm.o mem_c.o -o memory.o
+
 ram_fs.o: ./arch/i386/ram_fs.c
 	${CC} -ffreestanding -fno-pie -m32 -c ./arch/i386/ram_fs.c -o ram_fs.o
 
-kernel.bin: kernel_entry.o kernel.o vga.o int.o kb.o ports.o shell.o system.o ram_fs.o
-	${LINKER} -m elf_i386 -Ttext 0x1000 kernel_entry.o kernel.o system.o ports.o vga.o int.o shell.o kb.o ram_fs.o -o kernel.bin --oformat binary
+kernel.bin: kernel_entry.o kernel.o vga.o int.o kb.o ports.o shell.o system.o ram_fs.o memory.o
+	${LINKER} -m elf_i386 -Ttext 0x1000 kernel_entry.o kernel.o system.o ports.o vga.o int.o shell.o kb.o memory.o ram_fs.o -o kernel.bin --oformat binary
 
 clean:
 	rm ./*.o
