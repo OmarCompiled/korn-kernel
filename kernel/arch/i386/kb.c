@@ -1,6 +1,7 @@
 #include "system.h"
 
-
+uint8_t right_shift_pressed = 0;
+uint8_t left_shift_pressed = 0;
 
 unsigned char kbdus[128] =
 {
@@ -42,14 +43,45 @@ unsigned char kbdus[128] =
 	0,	/* All other keys are undefined */
 };		
 
+unsigned char kbdus_shift[128] =
+{
+	0,  27, '!', '@', '#', '$', '%', '^', '&', '*',  /* 9 */
+	'(', ')', '_', '+', '\b',                         /* Backspace */
+	'\t',                                            /* Tab */
+	'Q', 'W', 'E', 'R',                              /* 19 */
+	'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', '\n',    /* Enter */
+	0,                                               /* Control */
+	'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':',
+	'"', '~', 0,                                     /* Left Shift */
+	'|', 'Z', 'X', 'C', 'V', 'B', 'N',
+	'M', '<', '>', '?', 0,                           /* Right Shift */
+	'*',
+	0,                                               /* Alt */
+	' ',                                             /* Space */
+	0,                                               /* Caps Lock */
+	0, 0, 0, 0, 0, 0, 0, 0, 0,                      /* F1-F9 */
+	0,                                               /* F10 */
+	0,                                               /* Num Lock */
+	0,                                               /* Scroll Lock */
+	0, 0, 0,                                         /* Home, Up, Page Up */
+	'_',                                             /* Keypad - (unchanged) */
+	0, 0, 0,                                         /* Left, Center, Right */
+	'+',                                             /* Keypad + */
+	0, 0, 0, 0, 0,                                   /* Navigation */
+	0, 0, 0,                                         /* Remaining keys */
+	0,                                               /* F11 */
+	0,                                               /* F12 */
+	0                                                /* Undefined */
+};
+
 void disable_cursor() {
 	outportb(0x3D4, 0x0A);
 	outportb(0x3D5, 0x20);
 }
 
-void (*kb_callback)(unsigned char scancode);
+void (*kb_callback)(unsigned char ch);
 
-void set_kb_callback(void (*callback)(unsigned char scancode)) {
+void set_kb_callback(void (*callback)(unsigned char ch)) {
 	kb_callback = callback;
 }
 
@@ -66,18 +98,45 @@ void kb_handler(regs_t* r) {
 	// (thanks mkeykernel)
 	if (status & 0x1) {
 		scancode = inportb(0x60);
-		if (scancode < 0 || scancode >= 128) return;
+		//if (scancode < 0 || scancode >= 128) return;
 
-		if (kb_callback) {
-			kb_callback(scancode);
+		if (scancode == 0x2A) {
+			left_shift_pressed = 1;
+			return;
 		}
-	}
-}	
+
+		if (scancode == 0x36) {
+			right_shift_pressed = 1;
+			return;
+		}
+
+		if (scancode == 0xAA) {
+			left_shift_pressed = 0;
+			return;
+		}
+
+		if (scancode == 0xB6) {
+			right_shift_pressed = 0;	
+			return;
+		}
+
+		if (scancode & 0x80) return;
+
+		if (left_shift_pressed || right_shift_pressed) {
+			if (kb_callback) {
+				kb_callback(kbdus_shift[scancode]);
+			}
+		} else {
+			if (kb_callback) {
+				kb_callback(kbdus[scancode]);
+			}
+		}
+	}	
+}
 
 extern void irq_install_handler(int irq, void (*handler)(regs_t* r));
-extern void shell(unsigned char scancode);
+extern void shell(unsigned char ch);
 
 void kb_init() {
 	irq_install_handler(1, kb_handler); 
-	set_kb_callback(shell);
 }

@@ -7,17 +7,18 @@ unsigned char command_buffer[100];
 int command_len;
 
 extern int8_t ls();
-extern void touch(unsigned char scancode);
+extern void touch(unsigned char ch);
 
-void shell_kb_handler(unsigned char scancode) {
-	if (scancode == 28) {
+void shell_kb_handler(unsigned char ch) {
+	if (ch == '\n') {
 		// ENTER : Newline
-		print("\n");
+		putc(ch);
 		// null terminate command buffer
 		command_buffer[command_len] = '\0';
 		// Handle command
 		if (streq(command_buffer, "ls")) {
 			ls();
+			print("\n");
 		} else if (streq(command_buffer, "clear")) {
 			clear_screen();
 		} else if (streq(command_buffer, "touch")) {
@@ -40,10 +41,7 @@ void shell_kb_handler(unsigned char scancode) {
 			print("\n");
 			print("clear: Clear screen\n");
 			print("ls: List files\n");
-			print("lspci: Enumerate PCI devices\n");
-			print("ide: Run ide test\n");
-			print("vga: Run VGA test\n");
-			print("vgainfo: Print VGA info\n");
+			print("touch: Create an empty file\n");
 			print("\n");
 		} else if (command_len < 1) {
 			// do nothing
@@ -55,22 +53,23 @@ void shell_kb_handler(unsigned char scancode) {
 		}
 		command_len = 0;
 		print_prompt();
-	} else if (scancode == 14) {
+	} else if (ch == '\b') {
 		// BACKSPACE: Move back one unless on prompt
 		backspace();
 		if (command_len > 0) {
 			command_len--;
 		}
-	} else if (scancode == 1) {
+	} else if (ch == 27) {
 		// ESCAPE
 		//vga_exit();
 	} else {
 		if (command_len >= 100) return;
-		command_buffer[command_len++] = kbdus[scancode];
-		putc(kbdus[scancode]);
+		command_buffer[command_len++] = ch;
+		putc(ch);
 	}
 }
 
 void shell() {
 	set_kb_callback(shell_kb_handler);
+	print_prompt();
 }

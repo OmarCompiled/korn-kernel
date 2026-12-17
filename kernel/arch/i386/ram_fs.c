@@ -8,7 +8,7 @@
 #define EOF -10
 
 extern unsigned char kbdus[128];
-extern void shell_kb_handler(unsigned char scancode);
+extern void shell();
 
 typedef struct {
 	char 					name[MAX_FILENAME_SIZE];
@@ -48,7 +48,10 @@ int8_t write(unsigned char* file_name, unsigned char* data) {
 }
 
 int8_t delete(unsigned char* file_name) {
+	int8_t status = exists(file_name);
+	if (status != -1) {
 
+	}
 }
 
 int32_t exists(unsigned char* file_name) {
@@ -77,14 +80,21 @@ int8_t ls() {
 
 unsigned char temp_file_name[MAX_FILENAME_SIZE];
 int temp_file_name_len = 0;
-void touch(unsigned char scancode) {
-	if (scancode != 28) {
-		temp_file_name[temp_file_name_len++] = kbdus[scancode];
-		putc(kbdus[scancode]);
+void touch(unsigned char ch) {
+	if (ch == '\b') {
+		if (temp_file_name_len > 0) {
+			backspace();
+			temp_file_name_len--;
+			return;
+		}
+	} else if (ch != '\n') {
+		temp_file_name[temp_file_name_len++] = ch;
+		putc(ch);
 	} else {
+		putc(ch);
 		temp_file_name[temp_file_name_len] = '\0';
 		temp_file_name_len = 0;
 		create(temp_file_name);
-		set_kb_callback(shell_kb_handler);
+		shell();
 	}
 }

@@ -34,7 +34,6 @@ main:
 	call print
 
 	call disable_cursor
-	call print_prompt
 	call kb_init
 	sti
 
