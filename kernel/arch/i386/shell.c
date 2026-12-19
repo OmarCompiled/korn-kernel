@@ -1,13 +1,15 @@
 #include "system.h"
 #include "memory.h"
+#include "shell.h"
 
-extern unsigned char kbdus[128];
+extern int8_t ls(int argc, char** argv);
+extern int8_t echo(int argc, char** argv);
+extern int8_t touch(int argc, char** argv);
 
-unsigned char command_buffer[100];
+unsigned char command_buffer[128];
+char token_buffer[128][128];
+char* argv_ptrs[128];
 int command_len;
-
-extern int8_t ls();
-extern void touch(unsigned char ch);
 
 void shell_kb_handler(unsigned char ch) {
 	if (ch == '\n') {
@@ -15,43 +17,11 @@ void shell_kb_handler(unsigned char ch) {
 		putc(ch);
 		// null terminate command buffer
 		command_buffer[command_len] = '\0';
-		// Handle command
-		if (streq(command_buffer, "ls")) {
-			ls();
-			print("\n");
-		} else if (streq(command_buffer, "clear")) {
-			clear_screen();
-		} else if (streq(command_buffer, "touch")) {
-			print("Enter file name: ");
-			set_kb_callback(touch);
-			memset((uint32_t)command_buffer, 0, sizeof(command_buffer));
-			command_len = 0;
-			return;
-		} else if (streq(command_buffer, "vgainfo")) {
-			//vga_info();
-		} else if (streq(command_buffer, "vgafont")) {
-			//vga_font();
-		} else if (streq(command_buffer, "lspci")) {
-			//lspci();
-		} else if (streq(command_buffer, "ide")) {
-			//idetest();
-		} else if (streq(command_buffer, "halt")) {
-			__asm__ __volatile__ ("hlt");
-		} else if (streq(command_buffer, "help")) {
-			print("\n");
-			print("clear: Clear screen\n");
-			print("ls: List files\n");
-			print("touch: Create an empty file\n");
-			print("\n");
-		} else if (command_len < 1) {
-			// do nothing
-		} else {
-			print("Command not found: ");
-			print(command_buffer);
-			print("\n");
-			print("Write `help` to see commands.\n");
-		}
-		command_len = 0;
+		command_len = 0;	
+
+		// dispatch point
+		shell_main(command_buffer);
+
 		print_prompt();
 	} else if (ch == '\b') {
 		// BACKSPACE: Move back one unless on prompt
@@ -59,13 +29,67 @@ void shell_kb_handler(unsigned char ch) {
 		if (command_len > 0) {
 			command_len--;
 		}
-	} else if (ch == 27) {
-		// ESCAPE
-		//vga_exit();
 	} else {
 		if (command_len >= 100) return;
 		command_buffer[command_len++] = ch;
 		putc(ch);
+	}
+}
+
+void shell_main(unsigned char* command_buffer) {		
+	int token_len = 0;
+	int argc = 0;
+	int i = 0;
+	while (command_buffer[i] != '\0') {
+		if (command_buffer[i] == ' ') {
+			if (token_len > 0) {
+				token_buffer[argc][token_len] = '\0';
+				argc++;
+				token_len = 0;	
+			}
+		} else {
+			token_buffer[argc][token_len] = command_buffer[i];
+			token_len++;
+		}
+
+		i++;
+	}
+	if (token_len > 0) {
+		token_buffer[argc][token_len] = '\0';
+		argc++;
+	}
+
+	if (argc == 0) {
+		return;
+	}
+
+	for (int i = 0; i < argc; i++) {
+		argv_ptrs[i] = token_buffer[i];
+	}
+
+	char** argv = argv_ptrs;
+
+	if (streq(argv[0], "ls")) {
+		ls(argc, argv);
+	} else if (streq(argv[0], "clear")) {
+		clear_screen();
+	} else if (streq(argv[0], "touch")) {
+		touch(argc, argv);
+	} else if (streq(argv[0], "halt")) {
+		__asm__ __volatile__ ("hlt");
+	} else if (streq(argv[0], "help")) {
+		print("\n");
+		print("clear: Clear screen\n");
+		print("ls: List files\n");
+		print("touch: Create an empty file\n");
+		print("echo: print a string or variable\n");
+		print("\n");
+	} else if (streq(argv[0], "echo")) {
+		echo(argc, argv);
+	} else {
+		print("unkown command: ");
+		print(argv[0]);
+		print("\n");
 	}
 }
 

@@ -23,3 +23,4 @@ init_pm:
 	mov esp, ebp
 
 	call pm_entry_point
+

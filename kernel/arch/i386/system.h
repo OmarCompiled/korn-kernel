@@ -25,9 +25,11 @@ extern unsigned char inportb (unsigned short _port);
 extern void outportb (unsigned short _port, unsigned char _data);
 
 extern bool streq(char* string1, char* string2);
-extern bool strlen(char* str);
+extern uint32_t strlen(char* str);
 
 extern void set_kb_callback(void (*callback)(unsigned char scancode));
+
+extern unsigned char kbdus[128];
 
 #define PIC1_COMMAND 	0x20
 #define PIC1_DATA			0x21

@@ -1,6 +1,9 @@
 [BITS 32]
 VGA_MEMORY equ 0xb8000
 
+[extern _memset_asm]
+[extern _memcpy_asm]
+
 ;; FOR DEBUGGING!!
 global printx
 printx:
@@ -61,7 +64,7 @@ putc:
 	;xor ebx, ebx
 	
 	cmp byte [pos_x], 79
-	je update_pos
+	jae update_pos
 
 	mov ebx, [ebp+12]
 	mov bh, 0x0f
@@ -79,12 +82,12 @@ putc:
 
 update_pos:
 	mov byte [pos_x], 0
-	cmp byte [pos_y], 24
-	je cls
+	cmp byte [pos_y], 25
+	jae scroll
 	add byte [pos_y], 1
 	jmp end_putc	
 
-cls:
+scroll:
 	mov byte [pos_y], 0
 	call clear_screen
 
@@ -127,6 +130,9 @@ print_exception_message:
 	mov esp, ebp
 	pop ebp
 	ret 4
+
+global pos_x
+global pos_y
 
 pos_x: db 0
 pos_y: db 0
